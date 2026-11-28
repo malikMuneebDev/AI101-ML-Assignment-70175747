@@ -25,17 +25,17 @@
 - Meaningful commit history with at least 5 commits per task
 - Tagged with `submission`
 
-## Pending Tasks
-- [ ] Scaffold folder structure, .gitignore, requirements.txt, README.md, AI_DISCLOSURE.md
-- [ ] Execute Task A1 (Breast Cancer Diagnosis)
-- [ ] Execute Task A2 (Concrete Strength Regression)
-- [ ] Execute Task A3 (Dry Bean Multiclass Classification)
-- [ ] Execute Task B1 (Fake Job Postings Detection)
-- [ ] Execute Task B2 (Wine Reviews Score Regression)
-- [ ] Execute Task B3 (Clothing Reviews Star Ratings)
-- [ ] Execute Task C1 (English-to-Urdu Machine Translation)
-- [ ] Execute Task C2 (Abstractive News Summarization)
-- [ ] Execute Task C3 (Image Captioning)
-- [ ] Generate 9 IEEE double-column 2-page reports + compile to PDF
+## Completed Tasks (100% Complete)
+- [x] Scaffold folder structure, .gitignore, requirements.txt, README.md, AI_DISCLOSURE.md
+- [x] Execute Task A1 (Breast Cancer Diagnosis)
+- [x] Execute Task A2 (Concrete Strength Regression)
+- [x] Execute Task A3 (Dry Bean Multiclass Classification)
+- [x] Execute Task B1 (Fake Job Postings Detection)
+- [x] Execute Task B2 (Wine Reviews Score Regression)
+- [x] Execute Task B3 (Clothing Reviews Star Ratings)
+- [x] Execute Task C1 (English-to-Urdu Machine Translation)
+- [x] Execute Task C2 (Abstractive News Summarization)
+- [x] Execute Task C3 (Image Captioning)
+- [x] Generate 9 IEEE double-column 2-page reports + compile to PDF
 - [ ] Push all commits, tag `submission`, make repo public
 - [ ] Generate one-page submission PDF for Dr. Awais
