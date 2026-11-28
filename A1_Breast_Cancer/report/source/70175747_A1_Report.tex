@@ -1,0 +1,123 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{Task A1: Breast Cancer Diagnosis from Cell-Nucleus Measurements}
+
+\author{\IEEEauthorblockN{Muhammad Muneeb}
+\IEEEauthorblockA{\textit{Department of Intelligent Systems} \\
+\textit{The University of Lahore}\\
+Roll No: 70175747 | Section A \\
+Instructor: Dr. Muhammad Awais \\
+Repository: \url{https://github.com/malikMuneebDev/AI101-ML-Assignment-70175747}}
+}
+
+\maketitle
+
+\begin{abstract}
+Breast cancer diagnosis via fine-needle aspiration cytology requires minimizing life-threatening false negatives. We benchmark four supervised models on 569 Wisconsin diagnostic samples under a strict leakage-free protocol. Tuned Support Vector Machine and Random Forest classifiers achieve 97.37\% test accuracy, 100\% precision, and up to 0.9960 ROC-AUC.
+\end{abstract}
+
+\section{Introduction}
+Breast cancer diagnosis via fine-needle aspiration (FNA) cytology is a high-stakes clinical problem where classification errors carry asymmetric medical costs. Missing an active malignancy (false negative) delays crucial surgical or pharmacological intervention, leading to poor clinical prognoses, whereas a false alarm (false positive) merely warrants confirmatory secondary biopsy. In this study, we benchmark four supervised classification models---Logistic Regression, Support Vector Machine (RBF kernel), Random Forest, and Gradient Boosting---on 569 digitized nuclear morphology samples. Under a leakage-free standardisation protocol, the tuned Support Vector Machine and Random Forest classifiers both achieved \textbf{97.37\%} test accuracy and \textbf{100.0\%} precision on malignant samples, with Logistic Regression reaching a maximum ROC-AUC of \textbf{0.9960}.
+
+\section{Problem Statement}
+Formally, given an input feature vector $\mathbf{x} \in \mathbb{R}^{30}$ measuring cell nucleus geometry, we aim to learn an optimal decision hypothesis $f: \mathbf{x} \mapsto y$, where $y \in \{0, 1\}$ indicates benign ($0$) or malignant ($1$) pathology. The target metric is \textbf{Recall} on the malignant class ($\text{Recall} = \text{TP}/(\text{TP}+\text{FN})$) along with \textbf{F1-Score} and \textbf{ROC-AUC}, subject to the clinical constraint that false negatives must be minimized during patient triage.
+
+\section{Dataset Used}
+We use the Breast Cancer Wisconsin (Diagnostic) dataset from the UCI Machine Learning Repository (Dataset ID: 17) \cite{wolberg1995}. Collected at the University of Wisconsin Hospitals by Wolberg, Street, and Mangasarian, instances represent digitized FNA biopsies of breast masses. Ten nuclear properties are recorded: radius, texture, perimeter, area, smoothness, compactness, concavity, concave points, symmetry, and fractal dimension. Each property is summarized across three statistics: mean, standard error (SE), and worst value (mean of three largest values), yielding 30 continuous real-valued inputs. Zero missing values exist across all 569 instances. The target is encoded such that malignant is positive ($1$) and benign is negative ($0$).
+
+\section{Dataset Statistics}
+Table~\ref{tab:stats} summarizes key properties.
+\begin{table}[htbp]
+\caption{Dataset statistics for Wisconsin Breast Cancer.}
+\label{tab:stats}
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (Cleaned) & 569 \\
+Features (Numeric / Categorical) & 30 / 0 \\
+Target Classes & Malignant (1) / Benign (0) \\
+Class Balance (M / B) & 212 (37.3\%) / 357 (62.7\%) \\
+Missing Values (\%) & 0.0\% \\
+Train / Test Split & 455 (80\%) / 114 (20\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Exploratory analysis demonstrates heavy collinearity among geometric properties: radius, perimeter, and area exhibit pairwise Pearson correlations exceeding $r = 0.98$, reflecting deterministic geometric dependencies ($P = 2\pi r, A = \pi r^2$).
+
+\section{Methodology}
+\subsection{Learning Setting}
+We formulate the task as supervised binary classification. We contrast four model paradigms: (i) L2-penalized Logistic Regression as a convex linear baseline; (ii) Support Vector Machine with an RBF kernel to capture non-linear margins in high-dimensional space; (iii) Random Forest to assess bagged decorrelated decision trees; and (iv) Gradient Boosting to evaluate sequentially boosted shallow trees.
+
+\subsection{Data Split Approach}
+To avoid data snooping and information leakage, a stratified 80/20 train/test split was established with random seed 42 (yielding 455 training and 114 test instances). Feature standardisation (\texttt{StandardScaler}) was strictly enclosed inside Scikit-Learn \texttt{Pipeline} objects, ensuring scaling parameters ($\mu, \sigma$) were fitted exclusively on training folds. Hyperparameter tuning was conducted via 5-fold stratified cross-validation on the training set.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:params} details hyperparameter search spaces and selections.
+\begin{table}[htbp]
+\caption{Hyperparameter search space and optimal values.}
+\label{tab:params}
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Logistic Reg. & $C \in \{0.01, 0.1, 1.0, 10.0\}$ & $C = 1.0$ \\
+SVM (RBF) & $C \in \{0.1, 1.0, 10.0\}, \gamma \in \{\text{scale}, 0.01\}$ & $C=1.0, \gamma=\text{scale}$ \\
+Random Forest & $\text{trees} \in \{50, 100, 200\}, d \in \{3, 5, 8, \infty\}$ & $\text{trees}=100, d=8$ \\
+Gradient Boost & $\text{learning\_rate}=0.1, d=3, n=100$ & Default \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+All models were evaluated on the identical held-out test split of 114 samples (42 malignant, 72 benign). Table~\ref{tab:results} reports the test set results.
+
+\begin{table}[htbp]
+\caption{Test-set evaluation results. Best values in bold.}
+\label{tab:results}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Recall} & \textbf{F1-Score} & \textbf{ROC-AUC} \\
+\midrule
+Logistic Reg. & 0.9649 & 0.9286 & 0.9512 & \textbf{0.9960} \\
+\textbf{SVM (RBF)} & \textbf{0.9737} & \textbf{0.9286} & \textbf{0.9630} & 0.9927 \\
+\textbf{Random Forest} & \textbf{0.9737} & \textbf{0.9286} & \textbf{0.9630} & 0.9950 \\
+Gradient Boost & 0.9649 & 0.9048 & 0.9500 & 0.9947 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textbf{Model Superiority \& Accuracy Hazards:} Accuracy is highly deceptive in oncology triage. A dummy model predicting the majority class (benign) achieves 62.7\% accuracy while yielding zero recall on malignant patients. SVM (RBF) and Random Forest demonstrated the highest F1-scores (\textbf{0.9630}) with perfect precision (\textbf{1.0000}), producing zero false positive alarms on the test set.
+
+\textbf{Decision Threshold Tuning:} Lowering the decision threshold from $t=0.50$ down to $t=0.05$ boosts malignant recall to \textbf{97.62\%} (41 out of 42 malignant tumors correctly flagged), reducing false negatives from 3 to 1. This safety margin costs 24.07\% in precision (dropping to 75.93\%), which is clinically preferable as false positives simply proceed to harmless confirmatory testing.
+
+\textbf{Feature Importance \& Collinearity:} Feature importance and coefficients identify worst concave points, worst radius, and worst texture as the strongest diagnostic markers. When ablating the 6 collinear perimeter and area features, Logistic Regression accuracy and recall remained invariant at \textbf{96.49\%} and \textbf{92.86\%}, confirming that radius sufficiently encapsulates cell nucleus scale.
+
+\section{Conclusion}
+Standardized SVM (RBF) and Random Forest models provide robust diagnostic sensitivity with zero false alarms at default thresholds. Threshold modulation enables near-perfect sensitivity for high-risk triage. Future work could incorporate deep learning representations directly on whole-slide biopsy images.
+
+\section*{AI Use Disclosure}
+Generative AI tools were used for code boilerplate, plotting assistance, and LaTeX styling. All code was verified by running locally.
+
+\begin{thebibliography}{00}
+\bibitem{wolberg1995} W. H. Wolberg, W. N. Street, and O. L. Mangasarian, ``Breast Cancer Wisconsin (Diagnostic),'' UCI Machine Learning Repository, 1995.
+\bibitem{pedregosa2011} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
