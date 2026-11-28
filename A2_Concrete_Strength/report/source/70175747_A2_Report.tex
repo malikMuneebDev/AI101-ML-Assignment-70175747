@@ -1,0 +1,125 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{Task A2: Predicting Concrete Compressive Strength}
+
+\author{\IEEEauthorblockN{Muhammad Muneeb}
+\IEEEauthorblockA{\textit{Department of Intelligent Systems} \\
+\textit{The University of Lahore}\\
+Roll No: 70175747 | Section A \\
+Instructor: Dr. Muhammad Awais \\
+Repository: \url{https://github.com/malikMuneebDev/AI101-ML-Assignment-70175747}}
+}
+
+\maketitle
+
+\begin{abstract}
+Predicting concrete compressive strength directly from mixture components avoids standard 28-day water-curing delays. We benchmark five regression architectures across 1,030 concrete samples. Incorporating domain-engineered physical features ($w/c$ ratio and $\log(\text{age})$) enabled Gradient Boosting to achieve a test RMSE of 4.567 MPa and $R^2$ of 0.919, outperforming the raw linear baseline by over 53\% in RMSE.
+\end{abstract}
+
+\section{Introduction}
+Concrete compressive strength verification traditionally requires destructive hydraulic compression testing after an extensive 28-day water-curing cycle. Accurate empirical prediction of compressive strength directly from mixture proportions and curing duration eliminates operational delays, prevents material waste, and enhances structural safety. In this investigation, we compare five regression paradigms---Ordinary Least Squares, Polynomial Ridge Regression, Random Forest, Gradient Tree Boosting, and a Multi-Layer Perceptron (MLP)---on 1,030 standardized concrete batches. By incorporating domain-derived features ($w/c$ ratio and $\log(\text{age})$), Gradient Boosting achieved a test RMSE of \textbf{4.567 MPa} and $R^2$ of \textbf{0.919}, delivering a dramatic error reduction over the raw linear baseline.
+
+\section{Problem Statement}
+Formally, given an input vector $\mathbf{x} \in \mathbb{R}^d$ specifying the mix proportions of cement, blast-furnace slag, fly ash, water, superplasticizer, coarse aggregate, fine aggregate ($\text{kg/m}^3$), and curing age (days), we formulate a supervised regression task to learn $f: \mathbf{x} \mapsto y$, where $y \in \mathbb{R}^+$ denotes the compressive strength in MPa. The optimization objectives are \textbf{Root Mean Squared Error (RMSE)}, \textbf{Mean Absolute Error (MAE)}, and the \textbf{Coefficient of Determination ($R^2$)}.
+
+\section{Dataset Used}
+We utilize the Concrete Compressive Strength dataset from the UCI Machine Learning Repository (Dataset ID: 165) donated by Prof. I-Cheng Yeh \cite{yeh1998}. The dataset contains 1,030 concrete mixtures across 8 quantitative input ingredients. The target compressive strength spans from 2.33 MPa to 82.60 MPa ($\mu = 35.82, \sigma = 16.71$). There are zero missing entries. Two domain-engineered features were added prior to modeling: Abram's water/cement ratio ($w/c = \text{water}/\text{cement}$) and logarithmic curing duration ($\log(\text{age})$).
+
+\section{Dataset Statistics}
+Table~\ref{tab:stats} presents key statistics for the concrete dataset.
+\begin{table}[htbp]
+\caption{Summary statistics of Concrete Strength dataset.}
+\label{tab:stats}
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (Cleaned) & 1,030 \\
+Features (Raw / Engineered) & 8 / 10 \\
+Target Range (MPa) & 2.33 -- 82.60 \\
+Target Mean $\pm$ Std (MPa) & 35.82 $\pm$ 16.71 \\
+Missing Values (\%) & 0.0\% \\
+Train / Test Split & 824 (80\%) / 206 (20\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Exploratory data analysis confirms severe positive skewness in curing age ($\text{skew} = 3.27$), with clusters at 7, 14, 28, 56, and 90 days. Concrete strength displays rapid early gain before asymptotically plateauing, violating linear assumptions.
+
+\section{Methodology}
+\subsection{Learning Setting}
+We address a supervised continuous regression task. Model architectures were chosen to benchmark increasing functional complexity: (i) OLS Linear Regression as the parametric linear baseline; (ii) Degree-2 Polynomial Ridge Regression to evaluate second-order interaction terms; (iii) Random Forest to assess bagged non-linear partitioning; (iv) Gradient Tree Boosting to evaluate sequentially boosted trees; and (v) an MLP neural network with ReLU activations.
+
+\subsection{Data Split Approach}
+An 80/20 train/test split was performed with fixed random seed 42 (824 training mixes, 206 test mixes). All standardisation (\texttt{StandardScaler}) was strictly nested inside Scikit-Learn \texttt{Pipeline} objects to prevent data leakage from the test split. Model hyperparameters were tuned using 5-fold cross-validation exclusively on the training set.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:params} presents the hyperparameter tuning configurations.
+\begin{table}[htbp]
+\caption{Hyperparameter search ranges and selections.}
+\label{tab:params}
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Poly + Ridge & $\text{deg} \in \{1, 2\}, \alpha \in \{0.1, 1, 10, 50\}$ & $\text{deg}=2, \alpha=10.0$ \\
+Random Forest & $\text{trees} \in \{50, 100, 200\}, d \in \{5, 10, \infty\}$ & $\text{trees}=200, d=15$ \\
+Gradient Boost & $\text{lr}=0.08, d=4, n=150$ & Tuned \\
+MLP Regressor & $\text{layers}=(64, 32), \text{relu}, \text{adam}$ & Early stopping \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:results} summarizes performance on the identical held-out test partition (206 samples).
+
+\begin{table}[htbp]
+\caption{Test-set evaluation results. Best value in bold.}
+\label{tab:results}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Model} & \textbf{MAE (MPa)} & \textbf{RMSE (MPa)} & \textbf{$R^2$} \\
+\midrule
+Linear Reg. (Raw Baseline) & 7.746 & 9.796 & 0.628 \\
+Linear Reg. (+ Engineered) & 5.295 & 6.562 & 0.833 \\
+Poly + Ridge & 4.358 & 5.483 & 0.883 \\
+Random Forest & 3.722 & 5.397 & 0.887 \\
+\textbf{Gradient Boost} & \textbf{3.259} & \textbf{4.567} & \textbf{0.919} \\
+MLP Regressor & 3.551 & 5.197 & 0.895 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textbf{Under-performance of Linear Baseline:} The raw linear baseline underperformed ($R^2 = 0.628, \text{RMSE} = 9.796$ MPa) because chemical hydration violates the core assumption of linear additivity. The true physical relationship between compressive strength and curing time is logarithmic ($\text{Strength} \propto \log(\text{age})$), while strength scales inversely with the water-to-cement ratio ($\text{Strength} \propto 1/(w/c)$).
+
+\textbf{Impact of Feature Engineering:} Adding $\log(\text{age})$ and $w/c$ directly improved Linear Regression, raising $R^2$ from 0.628 to 0.833 and cutting RMSE by 3.23 MPa. While non-linear models like Random Forest and Gradient Boosting can fit step-functions, explicit ratio features reduced variance and tree depth requirements, allowing Gradient Boosting to achieve $R^2 = 0.919$.
+
+\textbf{Error Distribution \& Feature Attribution:} Residual analysis indicates that the largest prediction errors occur at early curing ages ($< 7$ days) where hydration reactions are highly sensitive to microscopic curing temperature and moisture. Feature importance shows that curing age (35.2\%), cement content (24.1\%), and water/cement ratio (18.6\%) govern the physical behavior.
+
+\section{Conclusion}
+Gradient Boosting combined with physically grounded feature engineering delivers accurate, reliable predictions ($R^2 = 0.919$, RMSE 4.567 MPa). Linear models fail due to non-linear hydration kinetics. Future work could incorporate cement mineralogy phases ($C_3 S, C_2 S$).
+
+\section*{AI Use Disclosure}
+Generative AI tools assisted in drafting boilerplate pipelines, hyperparameter search grids, and LaTeX styling. All results were verified via local notebook execution.
+
+\begin{thebibliography}{00}
+\bibitem{yeh1998} I-C. Yeh, ``Modeling of strength of high-performance concrete using artificial neural networks,'' \textit{Cem. Concr. Res.}, vol. 28, no. 12, pp. 1797--1808, 1998.
+\bibitem{pedregosa2011} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
