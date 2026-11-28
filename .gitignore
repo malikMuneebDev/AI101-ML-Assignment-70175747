@@ -1,5 +1,6 @@
-# Data files (never commit raw data)
-data/
+# Ignore data files but allow data/README.md
+data/*
+!**/data/README.md
 *.csv
 *.xlsx
 *.tsv
