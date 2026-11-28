@@ -1,0 +1,140 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{Task B2: Predicting Wine Critic Scores from Tasting Notes and Metadata}
+
+\author{\IEEEauthorblockN{Muhammad Muneeb}
+\IEEEauthorblockA{\textit{Department of Intelligent Systems} \\
+\textit{The University of Lahore}\\
+Roll No: 70175747 | Section A \\
+Instructor: Dr. Muhammad Awais \\
+Repository: \url{https://github.com/malikMuneebDev/AI101-ML-Assignment-70175747}}
+}
+
+\maketitle
+
+\begin{abstract}
+Predicting wine critic scores requires integrating unstructured sommelier tasting notes with price and terroir metadata. Across 119,955 deduplicated reviews, combining text TF-IDF bi-grams with log(price) inside a unified pipeline enabled Ridge Regression to reach a test $R^2$ of 0.728 and an RMSE of 1.613 points. Mandatory ablation proves that sensory text descriptions explain 44\% more variance than metadata alone.
+\end{abstract}
+
+\section{Introduction}
+Wine sensory scoring is inherently multi-modal: expert critics evaluate vintage quality based on descriptive organoleptic tasting notes, bottle price, and terroir origin. Predicting critic points (80--100 scale) directly from review text and metadata provides automated valuation models for viticulture. In this work, we analyze 129,971 reviews from WineEnthusiast. Crucially, exact duplicate reviews are purged prior to splitting, eliminating test leakage. Combining text TF-IDF bi-grams with log(price) and categorical metadata inside a unified Scikit-Learn \texttt{ColumnTransformer}, Ridge Regression achieved an $R^2$ of \textbf{0.728} and an RMSE of \textbf{1.613 points}, cutting prediction error substantially over metadata-only models.
+
+\section{Problem Statement}
+Formally, given a multimodal input record combining an unstructured sensory review document $\mathbf{x}_{\text{text}}$ and structured covariates $\mathbf{x}_{\text{struct}}$ (price, country, province, variety), we seek to learn a regression function $f: (\mathbf{x}_{\text{struct}}, \mathbf{x}_{\text{text}}) \mapsto y$, where $y \in [80, 100]$ denotes critic points. Primary evaluation criteria are \textbf{Mean Absolute Error (MAE)}, \textbf{Root Mean Squared Error (RMSE)}, and \textbf{Coefficient of Determination ($R^2$)}.
+
+\section{Dataset Used}
+We utilize the Wine Reviews dataset from Kaggle (\texttt{zynicide/wine-reviews}), scraped from WineEnthusiast Magazine \cite{thoutt2017}. The raw dataset comprises 129,971 reviews across 13 columns. The target variable is \texttt{points} (80--100 scale, $\mu = 88.4, \sigma = 3.1$). \textbf{Crucially, 10,016 exact duplicate review descriptions were purged prior to splitting.} Leaving duplicates in raw data leaks verbatim test examples into training folds, causing artificial score inflation.
+
+\section{Dataset Statistics}
+Table~\ref{tab:stats} details the dataset characteristics.
+\begin{table}[htbp]
+\caption{Summary statistics of Wine Reviews dataset.}
+\label{tab:stats}
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Raw Reviews & 129,971 \\
+Removed Duplicates & 10,016 (7.71\%) \\
+Cleaned Dataset & 119,955 \\
+Target Range (Points) & 80 -- 100 \\
+Missing Values (Price) & 8.9\% (Imputed median) \\
+Train / Val / Test Split & 95,964 (80\%) / 11,995 / 11,996 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+EDA shows points are Gaussian-distributed around 88.4 points. Price correlates moderately with points ($r = 0.48$ on log scale), while review length exhibits positive correlation ($r = 0.44$).
+
+\section{Methodology}
+\subsection{Learning Setting}
+We address a multi-modal supervised regression task. Four model families were compared: (i) Mean Prediction Baseline; (ii) L2-regularized Ridge Regression; (iii) Linear SGDRegressor; and (iv) LightGBM Gradient Boosting.
+
+\subsection{Data Split Approach}
+An 80/10/10 train/validation/test split was established with random seed 42 on the de-duplicated corpus (95,964 train, 11,995 validation, and 11,996 test reviews). Missing price values were median-imputed using the training split median with an explicit indicator \texttt{missing\_price}. Standardisation and 10,000 TF-IDF bi-grams were fitted inside \texttt{ColumnTransformer} on training data only.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:params} presents hyperparameter ranges and optimal values.
+\begin{table}[htbp]
+\caption{Hyperparameter search ranges and selections.}
+\label{tab:params}
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Ridge Reg. & $\alpha \in \{0.1, 1.0, 10.0\}$ & $\alpha=1.0$ \\
+SGD Regressor & $\text{loss}=\text{squared\_error}, \alpha=10^{-4}$ & Optimal \\
+LightGBM & $\text{lr}=0.1, \text{trees}=150, d=-1$ & Tuned \\
+Mean Baseline & $\text{Constant } \mu_{\text{train}}$ & $\mu=88.4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:results} summarizes test set results across 11,996 held-out wine reviews.
+
+\begin{table}[htbp]
+\caption{Test-set evaluation results on Points. Best in bold.}
+\label{tab:results}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{$R^2$} \\
+\midrule
+Mean Baseline & 2.511 & 3.126 & -0.020 \\
+SGD Regressor & 1.378 & 1.756 & 0.678 \\
+\textbf{Ridge Regression} & \textbf{1.270} & \textbf{1.613} & \textbf{0.728} \\
+LightGBM & 1.286 & 1.644 & 0.718 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis \& Mandatory Ablation Study}
+\textbf{Mandatory Modality Ablation:}
+Table~\ref{tab:ablation} details the ablation comparison.
+\begin{table}[htbp]
+\caption{Mandatory Ablation Study using Ridge Regression on test set.}
+\label{tab:ablation}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Modality} & \textbf{MAE} & \textbf{RMSE} & \textbf{$R^2$} \\
+\midrule
+(i) Metadata Only & 1.734 & 2.180 & 0.504 \\
+(ii) Text Only & 1.402 & 1.779 & 0.670 \\
+\textbf{(iii) Combined} & \textbf{1.270} & \textbf{1.613} & \textbf{0.728} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Ablation confirms that tasting notes add decisive predictive value: text features elevate $R^2$ from 0.504 (metadata alone) to \textbf{0.728} (combined), proving sommelier vocabulary captures vintage nuances invisible to price tags.
+
+\textbf{Linguistic Attribution:} Inspecting Ridge weights reveals words pushing scores \textbf{UP}: ``delicious'' (+5.67), ``superb'' (+5.38), ``gorgeous'' (+5.31), ``complex'' (+5.07), ``beautiful'' (+4.98). Words pushing scores \textbf{DOWN}: ``lacks'' (-6.05), ``odd'' (-5.04), ``weird'' (-4.78), ``terribly'' (-4.62), ``weak'' (-4.59), ``watery'' (-4.39).
+
+\textbf{Score Bands \& Regression to the Mean:} MAE increases in the extreme tails (MAE = 2.13 in 95-100 and MAE = 1.62 in 80-84, versus MAE = 1.12 in 85-89). Standard squared-loss models penalize outlier errors heavily, shrinking predictions toward the conditional mean $\mathbb{E}[y|X]$, underpredicting world-class wines and overpredicting flawed ones.
+
+\section{Conclusion}
+Multimodal Ridge Regression effectively models critic scores ($R^2=0.728$, MAE 1.27 points). Tasting note lexicon provides strong non-price signals. Future work could fine-tune domain-specific language representations (e.g. RoBERTa).
+
+\section*{AI Use Disclosure}
+Generative AI tools assisted in drafting boilerplate scripts, ablation tables, and LaTeX styling. All results were verified via local notebook execution.
+
+\begin{thebibliography}{00}
+\bibitem{thoutt2017} Z. Thoutt, ``Wine Reviews: 130k wine reviews with varieties,'' \textit{Kaggle}, 2017.
+\bibitem{pedregosa2011} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
