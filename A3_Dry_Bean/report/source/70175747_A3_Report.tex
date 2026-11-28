@@ -1,0 +1,127 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{Task A3: Dry Bean Variety Recognition from Shape Features}
+
+\author{\IEEEauthorblockN{Muhammad Muneeb}
+\IEEEauthorblockA{\textit{Department of Intelligent Systems} \\
+\textit{The University of Lahore}\\
+Roll No: 70175747 | Section A \\
+Instructor: Dr. Muhammad Awais \\
+Repository: \url{https://github.com/malikMuneebDev/AI101-ML-Assignment-70175747}}
+}
+
+\maketitle
+
+\begin{abstract}
+Automated sorting of registered dry bean cultivars requires classifying subtle geometric shape descriptors under class imbalance. Benchmarking four multi-class classifiers across 13,611 grains, Support Vector Machine with an RBF kernel achieved a test Macro-F1 of 0.9360 and 92.56\% accuracy. PCA dimensionality reduction demonstrates that 8 components retain 100\% of peak Macro-F1 performance.
+\end{abstract}
+
+\section{Introduction}
+Automated seed sorting and variety identification are indispensable for certified agricultural production and quality assurance in bulk grain processing. Manual sorting of dry beans is labor-intensive, subjective, and prone to fatigue due to morphometric overlap between closely related cultivars. In this investigation, we train and benchmark four multi-class classification frameworks---Multinomial Logistic Regression, Random Forest, Support Vector Machine (RBF kernel), and an MLP Neural Network---to categorize 13,611 grains into seven registered Turkish varieties. Our primary finding is that the tuned RBF Support Vector Machine achieved a test-set \textbf{Macro-F1 of 0.9360} and an \textbf{Accuracy of 92.56\%}, successfully addressing class imbalance and achieving over 98\% of peak performance with only $k=8$ PCA components.
+
+\section{Problem Statement}
+Formally, given a feature vector $\mathbf{x} \in \mathbb{R}^{16}$ describing geometric shape and form factors extracted from grain imagery, we formulate a 7-class supervised classification task to learn $f: \mathbf{x} \mapsto y$, where $y \in \{0, 1, \dots, 6\}$ designates one of the seven dry bean varieties: \textit{Barbunya, Bombay, Cali, Dermason, Horoz, Seker}, or \textit{Sira}. Given severe class imbalance ranging from 522 samples (Bombay) to 3,546 samples (Dermason), the primary metric of success is \textbf{Macro-Averaged F1-Score (Macro-F1)}, accompanied by Weighted-F1 and Accuracy.
+
+\section{Dataset Used}
+We utilize the Dry Bean Dataset from the UCI Machine Learning Repository (Dataset ID: 602) donated by Koklu and Ozkan \cite{koklu2020}. The dataset comprises 13,611 grain images acquired via high-resolution computer vision. Each grain is described by 16 numeric features: 12 dimensional attributes (Area, Perimeter, MajorAxisLength, MinorAxisLength, AspectRatio, Eccentricity, ConvexArea, EquivDiameter, Extent, Solidity, roundness, Compactness) and 4 specialized shape factors ($\text{SF}_1, \dots, \text{SF}_4$). There are zero missing entries.
+
+\section{Dataset Statistics}
+Table~\ref{tab:stats} summarizes key characteristics.
+\begin{table}[htbp]
+\caption{Summary statistics of Dry Bean dataset.}
+\label{tab:stats}
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (Cleaned) & 13,611 \\
+Features (Numeric / Categorical) & 16 / 0 \\
+Target Classes (Varieties) & 7 registered cultivars \\
+Class Distribution & Dermason 3546, Sira 2636, \\
+ & Seker 2027, Horoz 1928, \\
+ & Cali 1630, Barbunya 1322, \\
+ & Bombay 522 \\
+Missing Values (\%) & 0.0\% \\
+Train / Val / Test Split & 9,527 (70\%) / 2,042 / 2,042 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Exploratory analysis demonstrates substantial collinearity: Area, ConvexArea, and Perimeter exhibit pairwise correlations exceeding $r = 0.99$. 2-D PCA projection reveals distinct clusters for Bombay and Horoz, while Dermason and Sira show extensive spatial overlap.
+
+\section{Methodology}
+\subsection{Learning Setting}
+We adopt a multi-class supervised learning formulation. Four model families were compared: (i) Multinomial Logistic Regression as the convex linear benchmark; (ii) Random Forest to evaluate bagged orthogonal tree partitions; (iii) Support Vector Machine with an RBF kernel to capture non-linear decision hyperplanes; and (iv) an MLP neural network with two hidden layers.
+
+\subsection{Data Split Approach}
+To avoid information leakage, a stratified 70/15/15 train/validation/test split was established with random seed 42 (9,527 train, 2,042 validation, and 2,042 test grains). \texttt{StandardScaler} was strictly fitted on the training split only and applied to validation/test partitions.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:params} presents the hyperparameter tuning configurations.
+\begin{table}[htbp]
+\caption{Hyperparameter search ranges and selections.}
+\label{tab:params}
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected} \\
+\midrule
+Logistic Reg. & $\text{weight} \in \{\text{None}, \text{balanced}\}$ & $\text{None}$ \\
+SVM (RBF) & $C \in \{0.1, 1.0, 10.0\}, \gamma=\text{scale}$ & $C=10.0$ \\
+Random Forest & $\text{trees} \in \{50, 100, 200\}, d \in \{10, 15, \infty\}$ & $\text{trees}=200, d=15$ \\
+MLP Classifier & $\text{layers}=(128, 64), \text{adam}, \text{relu}$ & Early stopping \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:results} reports test-set results evaluated on 2,042 test specimens.
+
+\begin{table}[htbp]
+\caption{Test-set evaluation results. Best value in bold.}
+\label{tab:results}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Weighted-F1} \\
+\midrule
+Logistic Reg. (None) & 0.9202 & 0.9327 & 0.9203 \\
+Logistic Reg. (Balanced) & 0.9123 & 0.9275 & 0.9126 \\
+Random Forest & 0.9197 & 0.9313 & 0.9197 \\
+\textbf{SVM (RBF Kernel)} & \textbf{0.9256} & \textbf{0.9360} & \textbf{0.9256} \\
+MLP Classifier & 0.9221 & 0.9338 & 0.9221 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textbf{Confusion Analysis:} The most pronounced misclassifications occur between \textit{Sira} and \textit{Dermason} (47 Sira misclassified as Dermason, 44 Dermason misclassified as Sira). Both varieties share near-identical compactness ($\approx 0.80$) and roundness ($\approx 0.89$), differing primarily in subtle area shifts. \textit{Barbunya} and \textit{Cali} also show minor mutual confusion due to their shared kidney-shaped elongation.
+
+\textbf{Class Weighting Trade-Off:} Comparing \texttt{class\_weight=None} against \texttt{class\_weight='balanced'} demonstrates that while balanced weighting equalizes class penalty, the unweighted model slightly retains higher overall accuracy (92.02\% vs 91.23\%) due to dominance of Dermason and Sira.
+
+\textbf{PCA Dimensionality Reduction:} Evaluating the best SVM model on $k \in \{2, 4, 8, 16\}$ PCA components yields Macro-F1 scores of 0.8732 ($k=2$), 0.8987 ($k=4$), 0.9360 ($k=8$), and 0.9360 ($k=16$). Remarkably, just \textbf{8 PCA components} capture 100\% of full-feature Macro-F1, comfortably satisfying the 98\% retention threshold while halving model input dimensions.
+
+\section{Conclusion}
+Non-linear margin separation with an RBF Support Vector Machine provides superior variety recognition across all seven bean cultivars. Sira and Dermason exhibit the primary morphometric confusion. Dimensionality reduction confirms that 8 orthogonal PCA components preserve full diagnostic fidelity.
+
+\section*{AI Use Disclosure}
+Generative AI tools assisted in drafting boilerplate scripts, dimensionality sweep plotting, and LaTeX styling. All code and figures were verified locally.
+
+\begin{thebibliography}{00}
+\bibitem{koklu2020} M. Koklu and I. A. Ozkan, ``Multiclass classification of dry beans using computer vision and machine learning techniques,'' \textit{Comput. Electron. Agric.}, vol. 174, p. 105507, 2020.
+\bibitem{pedregosa2011} F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol. 12, pp. 2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
