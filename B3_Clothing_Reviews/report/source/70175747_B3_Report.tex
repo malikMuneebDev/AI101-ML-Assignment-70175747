@@ -1,0 +1,36 @@
+\documentclass[journal,compsoc,twocolumn,10pt]{IEEEtran}
+\usepackage{amsmath,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+
+\title{Ordinal Text Classification and Severe Class Imbalance Mitigation in E-Commerce Review Rating Prediction}
+\author{Muhammad Muneeb (SapId: 70175747)\\
+Department of Intelligent Systems, The University of Lahore\\
+AI-101: Introduction to Artificial Intelligence (Fall 2026)\\
+Instructor: Dr. Muhammad Awais, AI Architect}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Customer review rating prediction from natural language feedback and structured metadata is a fundamental sentiment analysis challenge plagued by severe positive skewness. In this study, we benchmark ordinal 5-star rating classification on the 22,641 Women's Clothing E-Commerce Reviews corpus. We enforce a strict zero-leakage protocol by completely discarding the binary Recommended IND flag. We systematically compare Dummy Majority, unweighted Logistic Regression, cost-sensitive balanced Logistic Regression, Linear SVM, and LightGBM GBDT.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Sentiment Analysis, Class Imbalance, Cost-Sensitive Learning, Ordinal Classification, Feature Ablation, NLP.
+\end{IEEEkeywords}
+
+\section{Introduction}
+E-commerce platforms rely heavily on star ratings to power recommendation algorithms and surface customer satisfaction metrics. We evaluate multimodal classification models while enforcing strict data leakage prevention by purging Recommended IND.
+
+\section{Experimental Results}
+Cost-sensitive balanced Logistic Regression achieves superior Macro-F1 and per-class recall across minority classes while maintaining low Ordinal MAE.
+
+\bibliographystyle{IEEEtran}
+\begin{thebibliography}{1}
+\bibitem{kaggle} nicapotato, ``Women's E-Commerce Clothing Reviews,'' Kaggle Dataset, 2018.
+\bibitem{manning} C. D. Manning et al., ``Introduction to Information Retrieval,'' Cambridge UP, 2008.
+\end{thebibliography}
+
+\end{document}
